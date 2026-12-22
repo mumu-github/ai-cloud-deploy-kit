@@ -1,30 +1,47 @@
-# 开源 AI 云主机配型计算器 & 一键 Docker 部署模板合集
+# MUMU 云主机选型台
 
-面向国内阿里云 / 腾讯云个人与小团队用户的 **Dify 1.21.0 · n8n · Open WebUI (DeepSeek API) · ComfyUI** 硬件配型算账工具与防 OOM 部署模板骨架。
+跑着 n8n 的服务器，还能装下 Dify 吗？选好项目和人数，看看该留多少内存，再对照阿里云和腾讯云的套餐。
 
-[在线配型计算器](https://mumu-github.github.io/ai-cloud-deploy-kit/site/) · [离线使用说明](#离线使用)
+[打开选型台](https://mumu-github.github.io/ai-cloud-deploy-kit/)　·　[试算 n8n 和 Dify 同机](https://mumu-github.github.io/ai-cloud-deploy-kit/site/?projects=n8n%2Cdify&users=personal&identity=new&duration=1y)　·　[下载 ZIP](https://github.com/mumu-github/ai-cloud-deploy-kit/archive/refs/heads/main.zip)
 
-## 离线使用
+[![选型台界面。左侧选择项目、人数和购买时长，右侧查看 CPU、内存、磁盘和两家云厂商的报价](docs/selection.png)](https://mumu-github.github.io/ai-cloud-deploy-kit/)
 
-下载并解压仓库，打开 `site/index.html`。先选择项目、人数和购买周期，再核对推荐机型的限制。安装命令请在仓库根目录执行。先阅读对应模板的 README，已有部署请保留原数据卷、密钥和配置。
+## 按项目找部署模板
 
-## 包含内容
+| 想跑什么 | 先看配置 | 安装时要留意 |
+| --- | --- | --- |
+| [n8n + PostgreSQL](templates/n8n-cn-quick-deploy/) | [个人工作流](https://mumu-github.github.io/ai-cloud-deploy-kit/site/?projects=n8n&users=personal&identity=new&duration=1y) | 新装示例用 PostgreSQL 17。旧的 16 数据卷请先按下文的迁移说明处理。 |
+| [Open WebUI 接外部 API](templates/openwebui-deepseek-deploy/) | [个人聊天](https://mumu-github.github.io/ai-cloud-deploy-kit/site/?projects=openwebui&users=personal&identity=new&duration=1y) | 先在本机创建管理员，关闭公开注册。模型推理由 API 提供方完成。 |
+| [Dify 1.21.0](templates/dify-cn-quick-deploy/) | [知识库](https://mumu-github.github.io/ai-cloud-deploy-kit/site/?projects=dify&users=personal&identity=new&duration=1y) | 先加载官方 Compose 文件，再叠加本仓库的配置。两份都要用。 |
 
-1. **纯静态零依赖配型与底价计算器（`site/`）**
-   - 直接托管 GitHub Pages 或双击 `site/index.html` 即可运行，无构建依赖、无外部 CDN 依赖。
-   - 支持单选/多选开源 AI 项目、人数规模、新老客与 1 年/3 年周期，仅展示 `2026-12-22` 在阿里云与腾讯云官方活动页直接核实到的公开标价；未登录态需实时询价的档位明确标为「未确认」且绝不参与最低价比较。
-   - 站点信息和官方核价入口位于 `site/config.js`。有明确截止日的报价按北京时间判断，到期后重新打开页面即退出比较。没有标注截止日的价格仅作历史参考。
+[ComfyUI](https://mumu-github.github.io/ai-cloud-deploy-kit/site/?projects=comfyui&users=personal&identity=new&duration=1y) 另有显卡需求说明。页面里的普通云主机只算调度、网关等 CPU 服务，生图所需的 GPU 要单独算。仓库里没有 ComfyUI 的部署模板。
 
-2. **3 套开源 AI 一键 Docker 部署模板骨架（`templates/`）**
-   - [`templates/n8n-cn-quick-deploy/`](./templates/n8n-cn-quick-deploy/)：n8n（官方生产稳定标签 `:stable`）+ PostgreSQL 17（新装） + 时区双配 + 防 OOM 内存约束 + 可选 Caddy 自动 HTTPS。
-   - [`templates/openwebui-deepseek-deploy/`](./templates/openwebui-deepseek-deploy/)：Open WebUI 纯对接 DeepSeek / OpenAI 兼容 API（禁用本地 Ollama，支持 `:main` 与官方精简 `:slim` 镜像）。
-   - [`templates/dify-cn-quick-deploy/`](./templates/dify-cn-quick-deploy/)：已针对上游 `langgenius/dify` `1.21.0`（含 `db_postgres` 服务名）完成合并配置校验的内存护栏与日志限额覆盖模板 + 2C4G 一键 4GB Swap 脚本 + 主机体检脚本。
+## 怎么读报价
 
-> **验证与合规披露**：
-> - 2026-12-22 在 Windows Docker Desktop（WSL 2）上分套验证，使用独立卷和本机端口。内存为 docker stats 采样，未计宿主机和虚拟机开销，未测云主机、负载峰值或长期稳定性。
-> - n8n 3.7.4 搭配 PostgreSQL 17.12，新卷初始化和就绪检查通过。手动工作流计算 17 + 25 得到 42，数据库记录 success。工作流结束后两次容器合计约 788、693 MiB。此前搭配 PostgreSQL 16 的一次读数约 536 MiB，采样时点不同，不能据此比较版本性能。
-> - Open WebUI 0.14.3（main 镜像）约 611 MiB。欢迎页、管理员初始化、模型列表与非流式聊天回包通过。使用本机模拟模型，未调用 DeepSeek，也未测试 slim 镜像。
-> - Dify 1.21.0 使用 1 个 Celery 并发槽，15 个常驻容器合计约 2.85 GiB，另有 1 个初始化容器正常退出。安装页、API、Celery、WebSocket 握手和 Python 沙箱均通过，6 × 7 返回 42。未进行知识库导入或大模型推理。
-> - 此前实测日志出现 Dify 社区心跳和 Weaviate 遥测。当前覆盖文件禁用这两项及 Next.js 遥测，未逐一审计所有出站连接。
-> - 新装复制示例后使用 PostgreSQL 17。已有 16 数据卷请保留原 .env 和加密密钥，缺少 POSTGRES_MAJOR 时回退到 16。跨大版本须先备份并验证恢复，再按 [PostgreSQL 升级指南](https://www.postgresql.org/docs/17/upgrading.html) 迁移到新卷。
-> - 本仓库展示的云厂商活动价格均为 `2026-12-22` 官方页面公开参考价（阿里云 99 计划规则截止 `2027-03-31`，腾讯云轻量 `lhsale` 活动至 `2026-12-30`），实际价格、库存与续费政策请以阿里云/腾讯云官方实时活动页为准。计算器直接链接官方报价页。模板 README 中单独标注的推广链接可能为维护者带来佣金。
+想在一台机器上跑几个项目，先选第一个，再打开「多项目同机」加上其他项目。点「分享配置」，同事打开链接就能看到同一组选项。
+
+选型台先按项目和人数估算配置，再从阿里云、腾讯云的记录里找符合条件的机型。所以推荐 2 核 4 GB 时，你也可能看到 4 核 4 GB 的套餐。点开厂商名，可以看地域、首单资格和续费条件。
+
+价格取自 [2026 年 12 月 22 日的公开报价快照](site/pricing-data.json)。只有一家标价时，另一家会标明待询价或活动已结束，两家不排名。三年总价取自三年套餐，首年优惠不会自动乘三。截图里的价格只代表截图当时的结果。
+
+有明确截止日的报价，过期后重新打开页面就会退出比较。没有截止日的记录只供参考。下单前请到厂商页面确认账号资格、库存和续费金额。
+
+## 这些配置怎么来的
+
+2026 年 12 月 22 日，在 Windows 的 Docker Desktop（WSL 2）上分开跑了三套模板。下面是 `docker stats` 读数，不含宿主机和虚拟机开销。没有做云主机压测，也没测三套同机的峰值。
+
+| 测试环境 | 容器内存采样 | 当时跑到了哪一步 |
+| --- | --- | --- |
+| n8n 3.7.4，PostgreSQL 17.12 | 788、693 MiB | 手动工作流算出 17 + 25 = 42，数据库里有成功记录。两次都在执行结束后读数。 |
+| Open WebUI 0.14.3，`main` 镜像 | 约 611 MiB | 用本机模拟接口取到模型列表，收到非流式回复。未调用 DeepSeek，未测 `slim` 镜像。 |
+| Dify 1.21.0，Celery 并发 1 | 15 个常驻容器合计约 2.85 GiB | 安装页、API、Celery、WebSocket 握手和沙箱通过。没有批量导入文档或调用模型。 |
+
+<details>
+<summary>已有数据、离线使用与推广说明</summary>
+
+- **已有 n8n 数据**　保留原 `.env`、数据库卷和 `N8N_ENCRYPTION_KEY`。未设置 `POSTGRES_MAJOR` 时模板回退到 16。升级前请备份并验证恢复，按 [PostgreSQL 升级指南](https://www.postgresql.org/docs/17/upgrading.html) 迁到新卷。
+- **Dify 出站连接**　覆盖文件关闭了社区心跳、Weaviate 和 Next.js 遥测。没有逐一审计其他出站请求。
+- **离线使用**　解压 ZIP，双击 `index.html` 即可试算。离线时「复制配置」只复制摘要。在线时「分享配置」会生成带选项的链接。安装容器仍需准备 Docker 和镜像。
+- **推广说明**　选型台的核价按钮直达厂商官网。三个模板说明里另有标明用途的推广链接，通过这些链接购买，维护者可能获得佣金。
+
+</details>
