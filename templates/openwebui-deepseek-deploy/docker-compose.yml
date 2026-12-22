@@ -1,0 +1,71 @@
+# Open WebUI 对接 DeepSeek / OpenAI 兼容 API 一键部署（外部 API 模式）
+# 规范说明：Docker Compose V2 标准，不含废弃 version: 字段
+
+services:
+  open-webui:
+    # 如磁盘更紧或纯外部 API 精简运行，可替换为官方 README 推荐的精简镜像 ghcr.io/open-webui/open-webui:slim
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      - "${WEBUI_BIND_ADDR:-127.0.0.1}:${WEBUI_PORT:-3000}:8080"
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+
+      # 禁用本地 Ollama 探测，纯走外部 API，大幅降低 2C2G 云主机内存与日志开销
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_OPENAI_API: "true"
+
+      # DeepSeek 官方 OpenAI 兼容接口（首次初始化写入 SQLite，后续如需改 Key 请在后台修改并验证连接）
+      OPENAI_API_BASE_URL: ${OPENAI_API_BASE_URL:-https://api.deepseek.com}
+      OPENAI_API_KEY: ${DEEPSEEK_API_KEY:?请在 .env 中填入你的 DEEPSEEK_API_KEY}
+
+      # 会话签名密钥（务必使用随机高强度字符串，避免容器重建后登录态失效）
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?请在 .env 中设置随机 WEBUI_SECRET_KEY}
+
+      # 安全与注册控制（首个注册用户自动成为管理员，上线后建议将 ENABLE_SIGNUP 改为 false）
+      WEBUI_NAME: ${WEBUI_NAME:-私有 AI 助手}
+      ENABLE_SIGNUP: ${ENABLE_SIGNUP:-true}
+      DEFAULT_USER_ROLE: ${DEFAULT_USER_ROLE:-pending}
+
+      # 关闭启动时尝试连接 HuggingFace 下载重型本地模型（国内云主机核心避坑项）
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
+      ENABLE_COMMUNITY_SHARING: "false"
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+    volumes:
+      - open_webui_data:/app/backend/data
+    deploy:
+      resources:
+        limits:
+          memory: ${WEBUI_MEM_LIMIT:-1536M}
+
+  # 可选：启用内置 Caddy 自动 HTTPS 反向代理
+  # 启动方式：docker compose --profile https up -d
+  caddy:
+    image: caddy:2-alpine
+    container_name: open-webui-caddy
+    profiles: ["https"]
+    restart: unless-stopped
+    depends_on:
+      - open-webui
+    ports:
+      - "80:80"
+      - "443:443"
+    command: >
+      caddy reverse-proxy
+      --from ${WEBUI_DOMAIN:?启用 https profile 时必须在 .env 设置 WEBUI_DOMAIN}
+      --to http://open-webui:8080
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+
+volumes:
+  open_webui_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>开源 AI 云主机配型与报价计算器</title>
+  <meta name="description" content="Dify、n8n、Open WebUI、ComfyUI 2026 国内阿里云与腾讯云公开活动机型配型、已核实报价与续费规则防坑参考。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d4ed8'/%3E%3Cpath d='M7 23V9l9 9 9-9v14' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container">
+      <div class="header-top">
+        <span class="brand-pill">开源 AI 部署选型估算工具 · 零构建纯静态</span>
+        <div class="meta-badges">
+          <span class="meta-badge" id="verified-date-badge">核对日期：2026-12-22</span>
+          <span class="meta-badge" id="disclosure-short-badge">价格快照</span>
+        </div>
+      </div>
+      <h1 class="site-title" id="site-title">开源 AI 云主机配型与报价计算器</h1>
+      <p class="site-subtitle" id="site-subtitle">Dify · n8n · Open WebUI · ComfyUI 国内阿里云/腾讯云 2026 公开活动价与续费防坑参考</p>
+      <div class="notice-bar">
+        <span><strong>报价口径：</strong><span id="price-disclaimer-text">仅展示官方页面已核实公开标价（核对日期 2026-12-22），未确认项标为「未确认」且不参与最低价对比，实际以云厂商活动页实时价格为准。</span></span>
+        <span id="fallback-notice" class="hidden">正在使用内置价格快照。请在下单前核对活动日期和实际报价。</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Step 1: 交互选型器 -->
+    <section class="panel" aria-labelledby="step1-title">
+      <div class="panel-header">
+        <h2 class="panel-title" id="step1-title"><span class="step-num">1</span>选择你要部署的开源 AI 项目与使用场景</h2>
+        <span class="panel-hint">支持多选组合部署，实时重算硬件门槛与已核实公开价</span>
+      </div>
+
+      <div class="project-grid" id="project-grid" role="group" aria-label="选择开源 AI 项目"></div>
+
+      <div class="controls-row">
+        <div class="control-group">
+          <label>预计使用人数</label>
+          <div class="segmented" data-control="users" role="group" aria-label="预计使用人数">
+            <button type="button" class="seg-btn active" data-value="personal">个人 1–3 人</button>
+            <button type="button" class="seg-btn" data-value="team">小团队 5–20 人</button>
+            <button type="button" class="seg-btn" data-value="prod">生产 20+ 人</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>云厂商账号身份</label>
+          <div class="segmented" data-control="identity" role="group" aria-label="云厂商账号身份">
+            <button type="button" class="seg-btn active" data-value="new">首次购买新客</button>
+            <button type="button" class="seg-btn" data-value="returning">老客复购</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <label>计划持有时长（算清续费）</label>
+          <div class="segmented" data-control="duration" role="group" aria-label="计划使用时长">
+            <button type="button" class="seg-btn active" data-value="1y">先买 1 年</button>
+            <button type="button" class="seg-btn" data-value="3y">长期用 3 年</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ComfyUI 专属 GPU 提醒 -->
+    <section id="comfy-warning" class="alert-banner warning hidden" role="alert">
+      <h3>⚠️ ComfyUI 硬件避坑提醒：切勿买普通 CPU 轻量云主机直接生图</h3>
+      <p style="margin:0;">ComfyUI 的扩散/视频模型推理强依赖独立 NVIDIA 显卡显存，而非普通云服务器 CPU：</p>
+      <ul>
+        <li><strong>官方最低门槛（依赖模型卸载）：</strong>ComfyUI 官方 README 说明借智能显存/内存卸载最低可在 <strong>4GB VRAM + 8GB RAM</strong> 上运行（建议 Python 3.12–3.14、PyTorch &gt;= 2.7、NVIDIA CUDA cu130+）；</li>
+        <li><strong>日常流畅推荐：</strong>SDXL / Flux / ControlNet 仍建议 <strong>8GB~16GB+ 独立显存</strong>与 100GB+ SSD，视频流建议 24GB+ 显存；</li>
+        <li><strong>省钱架构建议：</strong>按小时租用云端 GPU 实例（用完即停机），或用下方低价 CPU 云主机仅做 <strong>Dify / n8n 编排入口</strong>，通过内网穿透调用本地 RTX 显卡跑图。</li>
+      </ul>
+    </section>
+
+    <!-- Step 2: 算力配型结论 -->
+    <section class="panel" aria-labelledby="step2-title">
+      <div class="panel-header">
+        <h2 class="panel-title" id="step2-title"><span class="step-num">2</span>推荐服务器硬件配置底线</h2>
+        <span class="panel-hint">基于各开源项目官方 2026 文档门槛与常规部署经验估算（非实机压测）</span>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <div class="metric-label">最低可用配置（防踩雷下限）</div>
+          <div class="metric-value" id="metric-min">--</div>
+          <div class="metric-sub" id="metric-min-sub">--</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">推荐配置（估算）</div>
+          <div class="metric-value" id="metric-rec">--</div>
+          <div class="metric-sub" id="metric-rec-sub">--</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">建议配置 Swap 分区</div>
+          <div class="metric-value" id="metric-swap">--</div>
+          <div class="metric-sub" id="metric-swap-sub">--</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">建议系统盘 / SSD 空间</div>
+          <div class="metric-value" id="metric-disk">--</div>
+          <div class="metric-sub" id="metric-disk-sub">--</div>
+        </div>
+      </div>
+
+      <div class="sizing-note" id="sizing-note">正在计算配置建议...</div>
+    </section>
+
+    <!-- Step 3: 阿里云 vs 腾讯云 报价与续费刺客对比 -->
+    <section class="panel" aria-labelledby="step3-title">
+      <div class="panel-header">
+        <h2 class="panel-title" id="step3-title"><span class="step-num">3</span>阿里云 vs 腾讯云 公开活动价对比（含有效期与续费规则预警）</h2>
+        <span class="panel-hint">过期或未确认的价格不参与比较，点击下方按钮核对活动规则</span>
+      </div>
+
+      <div class="compare-grid" id="compare-grid"></div>
+
+      <details class="catalog-toggle">
+        <summary>展开查看全部 2026-12-22 核价对照表（含已核实公开价与未确认标注）</summary>
+        <div class="table-wrap">
+          <table class="catalog-table">
+            <thead>
+              <tr>
+                <th>厂商</th>
+                <th>机型名称</th>
+                <th>算力 / 磁盘</th>
+                <th>带宽 / 流量</th>
+                <th>新客 1 年公开价</th>
+                <th>新客 3 年公开价</th>
+                <th>活动有效期</th>
+                <th>续费规则标注</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-tbody"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- Step 4: 一键复制部署命令与高频排坑 -->
+    <section class="panel" aria-labelledby="step4-title">
+      <div class="panel-header">
+        <h2 class="panel-title" id="step4-title"><span class="step-num">4</span>最小部署命令与避坑提示</h2>
+        <span class="panel-hint">随上方勾选项目实时联动生成，在仓库根目录执行，先填写密钥</span>
+      </div>
+      <p>2026-12-22 本机 Docker Desktop（WSL 2）分套验证。内存为容器采样，未计系统开销，未测峰值或云主机。新装默认仅本机访问，SSH 转发步骤见模板 README。</p>
+      <div class="deploy-list" id="deploy-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="disclosure-box" id="footer-disclosure"></div>
+      <div class="footer-meta">
+        <span id="footer-author"></span>
+        <span id="footer-repo"></span>
+        <span id="footer-icp" class="hidden"></span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 双击本地 file:// 时浏览器拦截 fetch('./pricing-data.json') 的安全回退快照（与 pricing-data.json 严格同步） -->
+  <script id="pricing-data-fallback" type="application/json">
+{
+  "schemaVersion": "1.1.0",
+  "verifiedDate": "2026-12-22",
+  "currency": "CNY",
+  "disclaimer": "仅展示 2026-12-22 在阿里云/腾讯云官方活动页直接核实到的公开标价；未登录态需实时询价或无法确认的档位均标为「未确认」且不参与最低价比较。实际价格、库存、地域及续费规则请以云厂商活动页实时展示为准。",
+  "officialSources": {
+    "aliyun": [
+      "https://www.aliyun.com/daily-act/ecs/activity_selection",
+      "https://www.aliyun.com/minisite/goods"
+    ],
+    "tencent": [
+      "https://cloud.tencent.com/act/pro/lhsale",
+      "https://cloud.tencent.com/act/pro/cps_3"
+    ]
+  },
+  "projects": [
+    {
+      "id": "openwebui",
+      "name": "Open WebUI（接 DeepSeek / OpenAI API）",
+      "shortName": "Open WebUI",
+      "badge": "外部 API · 2C2G 体验 / 2C4G 推荐",
+      "category": "chat-ui",
+      "requiresGpu": false,
+      "minCpu": 1,
+      "minRamGb": 1.5,
+      "recCpu": 2,
+      "recRamGb": 4,
+      "diskGb": 15,
+      "swapGb": 2,
+      "ports": [3000],
+      "summary": "0.14.3 本机约 611 MiB。模拟模型列表与聊天回包通过，未调用 DeepSeek。",
+      "templatePath": "../templates/openwebui-deepseek-deploy/",
+      "quickCommands": [
+        "# 在已下载的仓库根目录执行，仅用于新装",
+        "(",
+        "set -e",
+        "cd templates/openwebui-deepseek-deploy",
+        "bash check-env.sh",
+        "umask 077",
+        "test ! -e .env",
+        "cp .env.example .env",
+        "# 将随机值填入 WEBUI_SECRET_KEY，另填 DEEPSEEK_API_KEY",
+        "openssl rand -hex 32",
+        "nano .env",
+        "if grep -Eq '^(POSTGRES_PASSWORD|N8N_ENCRYPTION_KEY|WEBUI_SECRET_KEY|DEEPSEEK_API_KEY)=REPLACE_WITH_' .env; then exit 1; fi",
+        "docker compose up -d",
+        "docker compose ps",
+        ")"
+      ],
+      "pitfalls": [
+        "初次访问请转发服务器本机 3000 端口，初始化管理员后在后台关闭公开注册。",
+        "OPENAI_API_BASE_URL / OPENAI_API_KEY 首次初始化后会持久化进内部 SQLite；后续更换 Key 请直接在网页端「管理员面板 -> 设置 -> 外部连接」修改。",
+        "2G 内存机器切忌在容器内启用重型本地 Embedding RAG，建议改用云端 Embedding API 并配合 :slim 镜像。"
+      ]
+    },
+    {
+      "id": "n8n",
+      "name": "n8n 自动化工作流引擎",
+      "shortName": "n8n",
+      "badge": "轻量 · 2C2G 体验 / 2C4G 推荐",
+      "category": "workflow",
+      "requiresGpu": false,
+      "minCpu": 1,
+      "minRamGb": 1.5,
+      "recCpu": 2,
+      "recRamGb": 4,
+      "diskGb": 20,
+      "swapGb": 2,
+      "ports": [5678],
+      "summary": "3.7.4 + PostgreSQL 17.12 实测两次约 788、693 MiB。工作流返回 42，执行结果已入库。",
+      "templatePath": "../templates/n8n-cn-quick-deploy/",
+      "quickCommands": [
+        "# 在已下载的仓库根目录执行，仅用于新装",
+        "(",
+        "set -e",
+        "cd templates/n8n-cn-quick-deploy",
+        "bash check-env.sh",
+        "umask 077",
+        "test ! -e .env",
+        "cp .env.example .env",
+        "# 将两个不同随机值分别填入 POSTGRES_PASSWORD 和 N8N_ENCRYPTION_KEY，妥善备份",
+        "openssl rand -hex 32",
+        "openssl rand -hex 32",
+        "nano .env",
+        "if grep -Eq '^(POSTGRES_PASSWORD|N8N_ENCRYPTION_KEY|WEBUI_SECRET_KEY|DEEPSEEK_API_KEY)=REPLACE_WITH_' .env; then exit 1; fi",
+        "docker compose up -d",
+        "docker compose ps",
+        ")"
+      ],
+      "pitfalls": [
+        "备份 N8N_ENCRYPTION_KEY。新装使用 PostgreSQL 17，旧版 16 的数据卷须单独迁移。",
+        "初次访问请转发服务器本机 5678 端口。Python 工作流需另配运行器。",
+        "开启执行历史定期修剪（EXECUTIONS_DATA_PRUNE=true），防止小盘云主机被执行日志撑满。"
+      ]
+    },
+    {
+      "id": "dify",
+      "name": "Dify 1.x（AI 应用与知识库平台）",
+      "shortName": "Dify 1.x",
+      "badge": "知识库 · 2C4G 起步 / 4C8G 推荐",
+      "category": "llm-app",
+      "requiresGpu": false,
+      "minCpu": 2,
+      "minRamGb": 4,
+      "recCpu": 4,
+      "recRamGb": 8,
+      "diskGb": 45,
+      "swapGb": 4,
+      "ports": [80, 443],
+      "summary": "1.21.0 低并发本机约 2.85 GiB。15 个常驻容器，Celery 并发 1，沙箱验证通过，未测批量索引。",
+      "templatePath": "../templates/dify-cn-quick-deploy/",
+      "quickCommands": [
+        "# 在已下载的仓库根目录执行，仅用于新装",
+        "(",
+        "set -e",
+        "cd templates/dify-cn-quick-deploy",
+        "bash check-env.sh",
+        "umask 077",
+        "kit=\"$PWD\"",
+        "git clone --branch 1.21.0 --depth 1 https://github.com/langgenius/dify.git dify",
+        "cd dify/docker",
+        "test ! -e .env",
+        "cp \"$kit/.env.example\" .env",
+        "# 将下方生成的随机值填入 DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN",
+        "openssl rand -hex 32",
+        "nano .env",
+        "! grep -q REPLACE_WITH_ .env || exit 1",
+        "docker compose -f docker-compose.yaml -f \"$kit/docker-compose.yml\" up -d",
+        "docker compose -f docker-compose.yaml -f \"$kit/docker-compose.yml\" ps",
+        ")"
+      ],
+      "pitfalls": [
+        "切勿用 2核2G 强跑 Dify 1.x：低于官方 2C/4GiB 最低门槛，启动时有内存不足风险。",
+        "Dify 1.21.0 顶层 .env 必须填入随机生成的 DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN 并保留默认 COMPOSE_PROFILES。",
+        "EXPOSE_PLUGIN_DEBUGGING_PORT 只填数字。首次安装走 SSH 隧道访问宿主机 80 端口，保留两个 Compose 文件。"
+      ]
+    },
+    {
+      "id": "comfyui",
+      "name": "ComfyUI（AI 图像/视频工作流）",
+      "shortName": "ComfyUI",
+      "badge": "强依赖 GPU · 普通 CPU 云主机慎买",
+      "category": "gpu-media",
+      "requiresGpu": true,
+      "minCpu": 4,
+      "minRamGb": 16,
+      "recCpu": 8,
+      "recRamGb": 32,
+      "diskGb": 120,
+      "swapGb": 8,
+      "ports": [8188],
+      "summary": "ComfyUI 是强 GPU 密集型应用：官方 README 说明借智能显存/内存卸载最低可在 4GB VRAM + 8GB RAM 上运行，但日常流畅跑 SDXL/Flux 仍强烈建议 8GB~16GB+ 独立 NVIDIA 显存与 100GB+ SSD。普通 CPU 轻量云主机虽可用 --cpu 启动但出图极慢，不建议买 CPU 机直接生图。",
+      "templatePath": "",
+      "quickCommands": [
+        "# ⚠️ ComfyUI 强烈建议在带独立 NVIDIA GPU（官方最低 4GB VRAM+8GB RAM，流畅推荐 8~16GB+ VRAM）环境运行：",
+        "# 方案 A：按小时租用云端 GPU 实例（用完即停机，避免包年闲置浪费）。",
+        "# 方案 B：若本地有 RTX 显卡，可用低价 CPU 云主机仅跑 Dify/n8n 做调度入口，内网穿透调用本地 ComfyUI。",
+        "# 仅测试节点图（不适合正式出图）的 CPU 启动参数参考：",
+        "python main.py --cpu --listen 0.0.0.0 --port 8188"
+      ],
+      "pitfalls": [
+        "不要买 2C4G/4C8G 普通轻量 CPU 服务器跑 Flux/SDXL 生图，无独立显存出图速度极慢。",
+        "官方要求 Python 3.12~3.14、PyTorch >= 2.7（NVIDIA 推荐 CUDA cu130+）；单模型权重 5GB~25GB，需预留 100GB+ SSD。",
+        "若仅偶尔生图，按量/按天云 GPU 通常比包年高配 GPU 服务器更省钱。"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "id": "ali-swas-2c2g-flash",
+      "provider": "aliyun",
+      "providerName": "阿里云",
+      "productLine": "轻量应用服务器（新人特惠 / 秒杀）",
+      "name": "轻量应用服务器 2核2G（200M峰值）",
+      "cpu": 2,
+      "ramGb": 2,
+      "disk": "40GB 系统盘",
+      "bandwidth": "200M 峰值共享带宽",
+      "traffic": "以官方活动页细则为准",
+      "eligible": "new",
+      "price1yNew": 68,
+      "price1yNewNote": "官方规则核实：阿里云新用户（0订单）专享 68 元/年，产品新用户专享 79 元/年；每日 10:00/15:00 另有 38 元/年限量秒杀（同实名限 1 次）。次年续费与 3 年价未登录态显示「询价中」，标为未确认。",
+      "price1yReturning": null,
+      "price3yNew": null,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "续费警惕 · 首年新人价不享续费同价，次年实付以官网实时询价为准",
+      "renewalLevel": "warn",
+      "validUntil": "秒杀每日 10:00/15:00 限量，库存售完即止（2026-12-22 核实）",
+      "bestFor": "仅适合阿里云全站新客第一年低成本尝鲜 Open WebUI / 轻量 n8n；看重第二年明确续费价请改看 ECS 经济型 e 99元档。",
+      "highlight": "新客首年低门槛（68元/秒杀38元）"
+    },
+    {
+      "id": "ali-ecs-e-2c2g-99",
+      "provider": "aliyun",
+      "providerName": "阿里云",
+      "productLine": "ECS 经济型 e（99计划）",
+      "name": "ECS 经济型 e 实例 2核2G 3M固定带宽",
+      "cpu": 2,
+      "ramGb": 2,
+      "disk": "40GB ESSD Entry",
+      "bandwidth": "3M 固定独享带宽",
+      "traffic": "不限流量",
+      "eligible": "both",
+      "price1yNew": 99,
+      "price1yNewNote": "官方规则核实（2026-12-22）：个人或企业实名同享 99 元/年，同一实名主体限保有 1 台，不可叠券，支持 5 天无理由退款。活动截止日为 2027-03-31（活动期内每年可同价续费 1 次，2026-12 新购可确认续费至约 2 年，第 3 年超出当前活动截止期故 3 年总价标未确认）。",
+      "price1yReturning": 99,
+      "price3yNew": null,
+      "price3yReturning": null,
+      "renewalEstimate1y": 99,
+      "renewalSamePrice": true,
+      "renewalTag": "续费同价（活动截止 2027-03-31）· 限 1 台，中途变配即永久失权",
+      "renewalLevel": "safe",
+      "validUntil": "2027-03-31（官方活动规则明确截止日）",
+      "bestFor": "个人长期跑 Open WebUI 接 DeepSeek 或轻量 n8n 的稳妥首选；新老同享 99 元/年且支持北京/上海/杭州/深圳/广州等 9 地域。",
+      "highlight": "新老同享 · 活动期内续费同价"
+    },
+    {
+      "id": "ali-2c4g-unverified",
+      "provider": "aliyun",
+      "providerName": "阿里云",
+      "productLine": "轻量 2核4G / ECS u2i · u1（实时询价）",
+      "name": "阿里云 2核4G 机型（价格待官网实时询价）",
+      "cpu": 2,
+      "ramGb": 4,
+      "disk": "以活动页所选配置为准",
+      "bandwidth": "以活动页所选配置为准",
+      "traffic": "以活动页所选配置为准",
+      "eligible": "both",
+      "price1yNew": null,
+      "price1yNewNote": "2026-12-22 核实：阿里云云小站与 ECS 活动精选页未登录态下，轻量 2vCPU 4GiB、ECS u1 / u2i 2核4G 卡片均显示「询价中...」或「点击立即购买获取最新价格」，故不填写估算数字，请点击下方按钮前往官网实时查看。",
+      "price1yReturning": null,
+      "price3yNew": null,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "价格未确认 · 阿里云未登录页显示动态询价，不参与最低价对比",
+      "renewalLevel": "mid",
+      "validUntil": "以阿里云官方活动页实时展示为准",
+      "bestFor": "需要 2核4G 固定带宽或对比企业专享机型时，请直接点击下方按钮登录阿里云核实当日实时报价与续费规则。",
+      "highlight": "官网实时询价（未确认）"
+    },
+    {
+      "id": "ali-4c8g-unverified",
+      "provider": "aliyun",
+      "providerName": "阿里云",
+      "productLine": "ECS u2i / c9i / 轻量 4核8G（实时询价）",
+      "name": "阿里云 4核8G 机型（价格待官网实时询价）",
+      "cpu": 4,
+      "ramGb": 8,
+      "disk": "以活动页所选配置为准",
+      "bandwidth": "以活动页所选配置为准",
+      "traffic": "以活动页所选配置为准",
+      "eligible": "both",
+      "price1yNew": null,
+      "price1yNewNote": "2026-12-22 核实：阿里云官方活动页未登录态下，4核8G（如 ECS u2i / c9i / Agent 友好云服务器 4核8G）未直接给出公开标价，均需点击「立即购买」实时询价，故标为未确认且不参与最低价计算。",
+      "price1yReturning": null,
+      "price3yNew": null,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "价格未确认 · 需点击下方按钮前往阿里云活动页实时询价",
+      "renewalLevel": "mid",
+      "validUntil": "以阿里云官方活动页实时展示为准",
+      "bestFor": "适合 Dify 1.x 或小团队多容器主力部署，下单前请到阿里云实时页核对 1 年与 3 年折扣及续费规则。",
+      "highlight": "官网实时询价（未确认）"
+    },
+    {
+      "id": "ali-8c16g-unverified",
+      "provider": "aliyun",
+      "providerName": "阿里云",
+      "productLine": "ECS u2i / c9i 8核16G（实时询价）",
+      "name": "阿里云 8核16G 生产机型（价格待官网实时询价）",
+      "cpu": 8,
+      "ramGb": 16,
+      "disk": "以活动页所选配置为准",
+      "bandwidth": "以活动页所选配置为准",
+      "traffic": "以活动页所选配置为准",
+      "eligible": "both",
+      "price1yNew": null,
+      "price1yNewNote": "2026-12-22 核实：阿里云 ECS c9i / u2i 8核16G 在官方活动页未登录态未直接标价，标为未确认，请点击按钮实时询价。",
+      "price1yReturning": null,
+      "price3yNew": null,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "价格未确认 · 生产高配建议官网实时询价并对比多年折",
+      "renewalLevel": "mid",
+      "validUntil": "以阿里云官方活动页实时展示为准",
+      "bestFor": "20+ 人生产团队多 AI 栈并发部署参考档位，请以阿里云官网实时报价为准。",
+      "highlight": "官网实时询价（未确认）"
+    },
+    {
+      "id": "tx-lh-2c2g-new",
+      "provider": "tencent",
+      "providerName": "腾讯云",
+      "productLine": "轻量应用服务器 Lighthouse",
+      "name": "Lighthouse 2核2G（1年入门 / 3年5M / 新老同享4M）",
+      "cpu": 2,
+      "ramGb": 2,
+      "disk": "以官方套餐购买页为准",
+      "bandwidth": "4M~5M 峰值带宽（按所选档位）",
+      "traffic": "以官方套餐购买页月流量包为准",
+      "eligible": "both",
+      "price1yNew": 68,
+      "price1yNewNote": "2026-12-22 官方一手核实（活动有效期至 2026-12-30）：CPS 落地页横幅标明入门特惠「低至 68 元/年」；轻量专场（lhsale）实价：2核2G5M 3年新客 396 元（2折，日常价 1980 元，限 1 个）；2核2G4M 1年新老同享 374.4 元（6.5折，日常价 576 元，限 3 个）。",
+      "price1yReturning": 374.4,
+      "price3yNew": 396,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "活动至 2026-12-30 · 不支持调配/叠券，到期按刊例价或续费专区 5.5 折起",
+      "renewalLevel": "mid",
+      "validUntil": "2026-12-30（腾讯云 lhsale 官方规则）",
+      "bestFor": "个人部署 Open WebUI 或轻量 n8n；新客若计划长期用 3 年，2核2G5M 三年包 396 元（折合 132 元/年）比 1 年续费更省心。",
+      "highlight": "3年锁价 396 元（2折）"
+    },
+    {
+      "id": "tx-lh-4c4g-flash",
+      "provider": "tencent",
+      "providerName": "腾讯云",
+      "productLine": "轻量应用服务器 Lighthouse（爆品秒杀·新用户专享）",
+      "name": "Lighthouse 4核4G3M（上海 · 产品新用户首单）",
+      "cpu": 4,
+      "ramGb": 4,
+      "disk": "以官方套餐购买页为准",
+      "bandwidth": "3M 峰值带宽",
+      "traffic": "以官方套餐购买页月流量包为准",
+      "eligible": "new",
+      "price1yNew": 109,
+      "price1yNewNote": "2026-12-22 腾讯云 lhsale 官方实价（活动至 2026-12-30）：4核4G3M 1年 109 元（1.4折，日常价 780 元，仅限轻量产品新用户，同一实名限 1 个；前期买过 CVM 仍可享轻量首单价）。",
+      "price1yReturning": null,
+      "price3yNew": null,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "续费警惕 · 首年 109 元（日常价 780 元），到期按刊例价或续费专区 5.5 折起",
+      "renewalLevel": "warn",
+      "validUntil": "2026-12-30（腾讯云 lhsale 官方规则）",
+      "bestFor": "腾讯云轻量新客首年高性价比爆款！109 元拿到 4核4G，跑 n8n + Open WebUI 或带 4G Swap 体验 Dify 1.x 都很划算，但次年续费高、不支持调配。",
+      "highlight": "产品首单 109 元/年（1.4折）"
+    },
+    {
+      "id": "tx-lh-2c4g",
+      "provider": "tencent",
+      "providerName": "腾讯云",
+      "productLine": "轻量应用服务器 Lighthouse",
+      "name": "Lighthouse 2核4G（5M 1年 / 6M 3年与新老同享）",
+      "cpu": 2,
+      "ramGb": 4,
+      "disk": "以官方套餐购买页为准",
+      "bandwidth": "5M~6M 峰值带宽",
+      "traffic": "以官方套餐购买页月流量包为准",
+      "eligible": "both",
+      "price1yNew": 188,
+      "price1yNewNote": "2026-12-22 腾讯云 lhsale 官方实价（活动至 2026-12-30）：2核4G5M 1年个人新客 188 元（2.4折，日常价 780 元，限 1 个；买1年送3个月专区为 312 元/15个月）；2核4G6M 3年新客 528 元（2折，日常价 2700 元）；2核4G6M 1年新老同享 624 元（6.5折，日常价 960 元）。",
+      "price1yReturning": 624,
+      "price3yNew": 528,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "活动至 2026-12-30 · 3年新客包 528 元（折合 176/年）更防次年续费上涨",
+      "renewalLevel": "safe",
+      "validUntil": "2026-12-30（腾讯云 lhsale 官方规则）",
+      "bestFor": "个人/小团队长期运行 n8n + Open WebUI 或个人加 4G Swap 体验 Dify 1.x；长期使用优先直接上 528 元/3年套餐。",
+      "highlight": "3年包 528 元（2折）"
+    },
+    {
+      "id": "tx-lh-4c8g",
+      "provider": "tencent",
+      "providerName": "腾讯云",
+      "productLine": "轻量应用服务器 Lighthouse",
+      "name": "Lighthouse 4核8G10M（上海 · 新客 1年/3年）",
+      "cpu": 4,
+      "ramGb": 8,
+      "disk": "以官方套餐购买页为准",
+      "bandwidth": "10M 峰值带宽（企业专享为 12M）",
+      "traffic": "以官方套餐购买页月流量包为准",
+      "eligible": "both",
+      "price1yNew": 630,
+      "price1yNewNote": "2026-12-22 腾讯云 lhsale 官方实价（活动至 2026-12-30）：4核8G10M 1年新客 630 元（2.5折，日常价 2520 元；买1年送3个月为 1008 元/15个月）；3年新客 2268 元（3折，日常价 7560 元）。企业专享 4核8G12M 1年 690 元 / 3年 2488 元。老客新老同享页当前显示「价格查询中」，老客价标未确认。",
+      "price1yReturning": null,
+      "price3yNew": 2268,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "活动至 2026-12-30 · 日常价 2520 元/年，长期建议对比 3 年包 2268 元或续费专区",
+      "renewalLevel": "mid",
+      "validUntil": "2026-12-30（腾讯云 lhsale 官方规则）",
+      "bestFor": "稳跑 Dify 1.x 完整栈（Weaviate + Plugin Daemon + Sandbox）或小团队多 AI 应用并发的主力机型。",
+      "highlight": "Dify 推荐 4C8G10M 实价"
+    },
+    {
+      "id": "tx-lh-8c16g-ent",
+      "provider": "tencent",
+      "providerName": "腾讯云",
+      "productLine": "轻量应用服务器 Lighthouse（企业专区）",
+      "name": "Lighthouse 8核16G18M（仅限企业新用户专享）",
+      "cpu": 8,
+      "ramGb": 16,
+      "disk": "以官方套餐购买页为准",
+      "bandwidth": "18M 峰值带宽",
+      "traffic": "以官方套餐购买页月流量包为准",
+      "eligible": "both",
+      "price1yNew": 1500,
+      "price1yNewNote": "2026-12-22 腾讯云 lhsale 企业专区官方实价（活动至 2026-12-30）：仅限企业实名产品新用户，1年 1500 元（2.5折，日常价 6000 元），3年 5400 元（3折，日常价 18000 元）。个人账号或老客复购请点击按钮前往官网实时询价（标未确认）。",
+      "price1yReturning": null,
+      "price3yNew": 5400,
+      "price3yReturning": null,
+      "renewalEstimate1y": null,
+      "renewalSamePrice": false,
+      "renewalTag": "仅限企业产品新客 · 个人或老客价请以腾讯云实时页为准",
+      "renewalLevel": "mid",
+      "validUntil": "2026-12-30（腾讯云 lhsale 官方规则）",
+      "bestFor": "20+ 人企业生产团队多 AI 栈高并发部署；个人账号暂不适用该企业专享价，请点击按钮查常规 CVM/轻量实时价。",
+      "highlight": "企业新客 8C16G 实价"
+    }
+  ]
+}
+  </script>
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

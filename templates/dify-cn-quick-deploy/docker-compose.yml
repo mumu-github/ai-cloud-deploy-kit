@@ -1,0 +1,116 @@
+# ==============================================================================
+# Dify 1.21.0 国内云主机防 OOM 内存护栏 + 日志限额覆盖配置（Compose Override）
+# 规范说明：Docker Compose V2 标准，不含废弃 version: 字段
+# 上游兼容核验基线：langgenius/dify tag 1.21.0（docker/docker-compose.yaml）
+#
+# 使用方式：
+#   1. 拉取已核验兼容的官方 Dify 1.21.0 源码：
+#      git clone --branch 1.21.0 --depth 1 https://github.com/langgenius/dify.git
+#   2. 进入官方目录并初始化 .env（务必填入随机生成的 DIFY_AGENT_LOCAL_SANDBOX_AUTH_TOKEN）：
+#      按 README 使用模板 .env.example 初始化新实例，已有实例请保留原配置和密钥
+#   3. 叠加本文件合并启动（覆盖官方 api/worker/web/weaviate/plugin_daemon/sandbox/db_postgres/redis/nginx）：
+#      docker compose -f docker-compose.yaml -f /path/to/dify-cn-quick-deploy/docker-compose.yml up -d
+#
+# 内存配额默认面向 4C8G 推荐机；若在 2C4G 入门机体验（建议预留 4G Swap），请在 .env 中下调配额。
+# ==============================================================================
+
+x-logging-limit: &logging-limit
+  driver: "json-file"
+  options:
+    max-size: "20m"
+    max-file: "3"
+
+x-private-api: &private-api
+  DISABLE_TELEMETRY: "true"
+
+services:
+  api_websocket:
+    environment: *private-api
+
+  worker_beat:
+    environment: *private-api
+
+  api:
+    environment: *private-api
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_API_MEM_LIMIT:-1536M}
+
+  worker:
+    environment: *private-api
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_WORKER_MEM_LIMIT:-1536M}
+
+  web:
+    environment:
+      NEXT_TELEMETRY_DISABLED: "1"
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_WEB_MEM_LIMIT:-512M}
+
+  weaviate:
+    environment:
+      DISABLE_TELEMETRY: "true"
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_WEAVIATE_MEM_LIMIT:-1536M}
+
+  plugin_daemon:
+    # 上游 API 同时读取该变量作为整数，地址仅写在端口映射中。
+    ports: !override
+      - "127.0.0.1:${EXPOSE_PLUGIN_DEBUGGING_PORT:-5003}:${PLUGIN_DEBUGGING_PORT:-5003}"
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_PLUGIN_MEM_LIMIT:-768M}
+
+  sandbox:
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_SANDBOX_MEM_LIMIT:-768M}
+
+  # 已对齐 Dify 1.21.0 官方服务名 db_postgres（原 db 服务名在官方 1.21.0 中不存在）
+  db_postgres:
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_DB_MEM_LIMIT:-768M}
+
+  redis:
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_REDIS_MEM_LIMIT:-256M}
+
+  nginx:
+    ports: !override
+      - "127.0.0.1:${EXPOSE_NGINX_PORT:-80}:${NGINX_PORT:-80}"
+      - "127.0.0.1:${EXPOSE_NGINX_SSL_PORT:-443}:${NGINX_SSL_PORT:-443}"
+    restart: unless-stopped
+    logging: *logging-limit
+    deploy:
+      resources:
+        limits:
+          memory: ${DIFY_NGINX_MEM_LIMIT:-128M}
