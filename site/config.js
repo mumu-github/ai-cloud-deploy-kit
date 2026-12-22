@@ -1,7 +1,7 @@
 window.MUMU_CPS_CONFIG = {
   // 站点基础信息与核价基准日期
   site: {
-    title: "开源 AI 云主机配型与报价计算器",
+    title: "云主机选型台 · MUMU",
     subtitle: "Dify · n8n · Open WebUI · ComfyUI 国内阿里云/腾讯云 2026 公开活动价与续费防坑参考",
     author: "MUMU AI 部署实验室",
     repoUrl: "https://github.com/mumu-github/ai-cloud-deploy-kit",

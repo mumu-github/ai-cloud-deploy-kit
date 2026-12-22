@@ -4,17 +4,20 @@
  * 本地 file:// 模式直接读取内置数据快照。
  *
  * 价格比较原则：
- * - 任何价格为 null（未确认 / 官网实时询价）的档位均显示「未确认」，严禁参与最低价计算或被标为「更省」。
- * - 仅当阿里云与腾讯云在当前所选周期均有已核实数字报价时，才展示「首年更省 / 3年总计更省」徽章。
+ * - 任何价格为 null（未确认 / 官网实时询价）的档位标注为待询价或活动已结束，严禁参与最低价计算或被标为「更省」。
+ * - 仅当阿里云与腾讯云在当前所选周期均有已核实数字报价时，才展示「更省」徽章。
  */
 (function () {
   "use strict";
 
-  const state = {
+  const defaults = {
     selectedProjects: ["openwebui"],
     users: "personal", // personal | team | prod
     identity: "new", // new | returning
-    duration: "1y", // 1y | 3y
+    duration: "1y" // 1y | 3y
+  };
+  const state = {
+    ...defaults,
     data: null,
     usingFallback: false
   };
@@ -47,21 +50,6 @@
   function formatYuan(num) {
     if (!isConfirmedPrice(num)) return "未确认";
     return "¥" + Number(num).toLocaleString("zh-CN");
-  }
-
-  function renderPriceValueHtml(num, unit, isAccent) {
-    if (!isConfirmedPrice(num)) {
-      return '<div class="price-cell-val unconfirmed">未确认<span class="price-cell-unit">（见实时页）</span></div>';
-    }
-    return (
-      '<div class="price-cell-val' +
-      (isAccent ? " accent" : "") +
-      '">' +
-      formatYuan(num) +
-      '<span class="price-cell-unit">' +
-      escapeHtml(unit) +
-      "</span></div>"
-    );
   }
 
   // 根据勾选项目与并发规模计算所需 CPU / 内存 / 磁盘 / Swap
@@ -160,7 +148,7 @@
     } else if (recTier.ram === 8) {
       note = "多并发或含 Dify 知识库推荐 4核8G 起步，内存更充裕以降低 Weaviate 与 Worker 触发 OOM 重启的风险。";
     } else {
-      note = "20+ 人生产环境或多套 AI 栈同机部署建议 8核16G 起步，保障高峰期并发响应与知识库检索稳定。";
+      note = "已达到表中最高档 8 核 16 GB。多人并发或同机部署时，实际用量可能更高，建议先压测。";
     }
 
     if (hasComfy) {
@@ -252,233 +240,105 @@
     };
   }
 
+  const icons = {
+    openwebui: '<g fill="currentColor"><circle cx="11" cy="18" r="9"/><rect x="23" y="9" width="10" height="18" rx="2"/></g>',
+    n8n: '<g stroke="#ec476b" stroke-width="3" fill="none"><path d="M7 19h6l6-10h8M13 19l6 9h8"/><circle cx="5" cy="19" r="3"/><circle cx="13" cy="19" r="3" fill="white"/><circle cx="29" cy="9" r="3.5"/><circle cx="29" cy="28" r="3.5"/></g>',
+    dify: '<path fill="#2162ff" d="M1 8h16l8 6-1-7 11 9-6 1C28 26 20 31 8 31l7-9z"/><path fill="#83b3ff" d="M1 8l17 9-3 5zM12 3l11 6-1 4z"/>',
+    comfyui: '<g fill="none" stroke="#5552bd" stroke-width="3"><path d="M9 11h9v14h9M18 11h9M18 25H9"/><rect x="2" y="6" width="8" height="10" rx="2"/><rect x="26" y="6" width="8" height="10" rx="2"/><rect x="2" y="20" width="8" height="10" rx="2"/><rect x="26" y="20" width="8" height="10" rx="2"/></g>',
+    aliyun: '<path fill="#f60" d="M13 6 9 10H5v16h4l4 4H5a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5zm10 0h8a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5h-8l4-4h4V10h-4zM10 16h16v4H10z"/>',
+    tencent: '<g fill="none" stroke-width="4.3" stroke-linecap="round"><path stroke="#0876fa" d="M14 28H9a7 7 0 0 1-1-14 10 10 0 0 1 18-3"/><path stroke="#00a8dc" d="m10 28 12-13a7.5 7.5 0 1 1 5 13H14"/></g>'
+  };
+  const purpose = { openwebui: "对话界面", n8n: "自动化工作流", dify: "知识库与应用", comfyui: "图像生成 · GPU" };
+  const el = id => document.getElementById(id);
+  const icon = id => `<svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36">${icons[id] || ""}</svg>`;
+
   function renderHeader(config, data) {
     document.title = config.site.title;
-    document.getElementById("site-title").textContent = config.site.title;
-    document.getElementById("site-subtitle").textContent = config.site.subtitle;
-    const verified = (config.site && config.site.priceVerifiedDate) || data.verifiedDate || "2026-12-22";
-    document.getElementById("verified-date-badge").textContent = "核对日期：" + verified;
-    document.getElementById("disclosure-short-badge").textContent = config.disclosure.shortTag || "价格快照";
-    document.getElementById("price-disclaimer-text").textContent =
-      "仅展示官方页面已核实公开标价（核对日期 " + verified + "），未确认项标为「未确认」且不参与最低价对比，实际以云厂商活动页实时价格为准。";
-    document.getElementById("footer-disclosure").textContent = config.disclosure.fullText;
-    document.getElementById("footer-author").textContent =
-      "维护方：" + config.site.author + " · 核价基准：" + verified;
-
-    const repoEl = document.getElementById("footer-repo");
-    if (config.site.repoUrl && !isPlaceholderUrl(config.site.repoUrl)) {
-      repoEl.innerHTML =
-        '模板仓库：<a href="' +
-        escapeHtml(config.site.repoUrl) +
-        '" target="_blank" rel="noopener noreferrer">' +
-        escapeHtml(config.site.repoUrl) +
-        "</a>";
+    el("verified-date-badge").textContent = (data.verifiedDate || config.site.priceVerifiedDate) + " 核价";
+    el("footer-disclosure").textContent = config.disclosure.fullText;
+    el("footer-icp").hidden = !config.site.icpBeian;
+    el("footer-icp").textContent = config.site.icpBeian;
+    el("fallback-notice").hidden = !state.usingFallback;
+    if (location.protocol === "file:") el("share").lastChild.textContent = "复制配置";
+    const url = config.site.repoUrl;
+    if (!isPlaceholderUrl(url)) {
+      el("repo").href = url;
+      el("download").href = url + "/archive/refs/heads/main.zip";
     } else {
-      repoEl.textContent = "可在本地 templates 目录查阅部署文档。";
-    }
-
-    const icpEl = document.getElementById("footer-icp");
-    if (config.site.icpBeian) {
-      icpEl.textContent = "备案号：" + config.site.icpBeian;
-      icpEl.classList.remove("hidden");
-    } else {
-      icpEl.classList.add("hidden");
-    }
-
-    const fallbackNotice = document.getElementById("fallback-notice");
-    if (state.usingFallback) {
-      fallbackNotice.classList.remove("hidden");
-    } else {
-      fallbackNotice.classList.add("hidden");
+      el("repo").hidden = el("download").hidden = true;
     }
   }
 
   function renderProjects(data) {
-    const grid = document.getElementById("project-grid");
-    grid.innerHTML = data.projects
-      .map((p) => {
-        const isSelected = state.selectedProjects.includes(p.id);
-        return (
-          '<button type="button" class="project-card' +
-          (isSelected ? " selected" : "") +
-          '" data-project-id="' +
-          escapeHtml(p.id) +
-          '" aria-pressed="' +
-          (isSelected ? "true" : "false") +
-          '">' +
-          '<div class="project-card-top">' +
-          '<span class="project-name">' +
-          escapeHtml(p.shortName) +
-          "</span>" +
-          '<span class="check-box">' +
-          (isSelected ? "✓" : "") +
-          "</span>" +
-          "</div>" +
-          '<span class="project-badge' +
-          (p.requiresGpu ? " gpu" : "") +
-          '">' +
-          escapeHtml(p.badge) +
-          "</span>" +
-          '<p class="project-desc">' +
-          escapeHtml(p.summary) +
-          "</p>" +
-          "</button>"
-        );
-      })
-      .join("");
-
-    grid.querySelectorAll(".project-card").forEach((btn) => {
-      btn.addEventListener("click", function () {
-        const id = this.getAttribute("data-project-id");
-        const exists = state.selectedProjects.includes(id);
-        if (exists) {
-          if (state.selectedProjects.length > 1) {
-            state.selectedProjects = state.selectedProjects.filter((item) => item !== id);
+    const grid = el("project-grid");
+    if (!grid.children.length) {
+      grid.innerHTML = data.projects.map(p => `
+        <button class="project-card" data-project-id="${escapeHtml(p.id)}">
+          ${icon(p.id)}<span>${escapeHtml(p.shortName)}<small>${purpose[p.id] || ""}</small></span>
+          <i aria-hidden="true"></i>
+        </button>`).join("");
+      grid.addEventListener("click", event => {
+        const btn = event.target.closest("[data-project-id]");
+        if (!btn) return;
+        const id = btn.dataset.projectId;
+        if (!el("combine").checked) {
+          state.selectedProjects = [id];
+        } else if (state.selectedProjects.includes(id)) {
+          if (state.selectedProjects.length === 1) {
+            el("selection").textContent = "至少保留一项，先选其他项目";
+            return;
           }
+          state.selectedProjects = state.selectedProjects.filter(key => key !== id);
         } else {
-          state.selectedProjects = state.selectedProjects.concat([id]);
+          state.selectedProjects = [...state.selectedProjects, id];
         }
         renderAll();
       });
-    });
-  }
-
-  function renderComfyWarning(req) {
-    const banner = document.getElementById("comfy-warning");
-    if (req.hasComfy) {
-      banner.classList.remove("hidden");
-    } else {
-      banner.classList.add("hidden");
     }
+    for (const btn of grid.children) {
+      btn.setAttribute("aria-pressed", state.selectedProjects.includes(btn.dataset.projectId));
+    }
+    el("selection").textContent = "";
   }
 
   function renderSizing(req) {
-    document.getElementById("metric-min").textContent = req.minCpu + "核 " + req.minRamGb + "G";
-    document.getElementById("metric-min-sub").textContent = req.onlyComfy
-      ? "仅作调度/网关节点参考（非生图）"
-      : "入门估算，请按实际负载验证";
-
-    document.getElementById("metric-rec").textContent = req.recCpu + "核 " + req.recRamGb + "G";
-    document.getElementById("metric-rec-sub").textContent = req.onlyComfy
-      ? "官方最低 4GB VRAM+8GB RAM，流畅推荐 8~16GB+ VRAM"
-      : "日常更稳妥的推荐档位（基于官方文档估算）";
-
-    document.getElementById("metric-swap").textContent = req.swapGb + " GB Swap";
-    document.getElementById("metric-swap-sub").textContent = "内存缓冲建议，不能保证避免 OOM";
-
-    document.getElementById("metric-disk").textContent = req.diskGb + " GB+ SSD";
-    document.getElementById("metric-disk-sub").textContent = "含 Docker 镜像、日志与持久化数据";
-
-    document.getElementById("sizing-note").textContent = req.note;
+    el("rec-label").textContent = req.hasComfy ? "CPU 服务配置" : "推荐配置";
+    el("comfy-warning").hidden = !req.hasComfy;
+    el("metric-rec").innerHTML = `${req.recCpu}<small>核</small>${req.recRamGb}<small>GB</small>`;
+    el("metric-min").textContent = req.minCpu + " 核 " + req.minRamGb + " GB";
+    el("metric-swap").textContent = req.swapGb + " GB Swap";
+    el("metric-disk").textContent = req.diskGb + " GB+ SSD";
+    el("result").dataset.ram = req.recRamGb;
+    el("sizing-note").textContent = req.note;
+    el("samples").innerHTML = req.selected.map(p => `<p><b>${escapeHtml(p.shortName)}</b> ${escapeHtml(p.summary)}</p>`).join("") +
+      "<p>内存为本机 Docker Desktop 容器采样，不含系统开销，未测云端峰值。磁盘估算含镜像、日志与数据。</p>";
   }
 
   function buildCloudCardHtml(pick, otherCost, providerKey, config) {
-    const p = pick.plan;
-    const c = pick.cost;
-    const selfConfirmed = isConfirmedPrice(c.compareTotal);
-    const otherConfirmed = isConfirmedPrice(otherCost.compareTotal);
-    const bothConfirmed = selfConfirmed && otherConfirmed;
-    const isWinner = bothConfirmed && c.compareTotal < otherCost.compareTotal;
-    const providerCfg = config[providerKey];
-    const durationLabel = state.duration === "3y" ? "3年总计更省" : "首年更省";
-    const highlightPrimary = state.duration === "3y" ? "threeYear" : "firstYear";
-
-    let badgeHtml = "";
-    if (p.expired) {
-      badgeHtml = '<span class="winner-badge neutral">需重新询价</span>';
-    } else if (isWinner) {
-      badgeHtml = '<span class="winner-badge">' + durationLabel + "</span>";
-    } else if (!selfConfirmed) {
-      badgeHtml = '<span class="winner-badge neutral">价格未确认</span>';
-    } else if (!otherConfirmed) {
-      badgeHtml = '<span class="winner-badge neutral">仅本侧有公开标价</span>';
-    }
-
-    return (
-      '<article class="cloud-card ' +
-      providerKey +
-      (isWinner ? " winner" : "") +
-      '" data-provider="' +
-      providerKey +
-      '" data-plan-id="' +
-      escapeHtml(p.id) +
-      '" data-price-confirmed="' +
-      (selfConfirmed ? "true" : "false") +
-      '">' +
-      '<div class="cloud-head">' +
-      "<div>" +
-      '<span class="provider-tag ' +
-      providerKey +
-      '">' +
-      escapeHtml(p.providerName) +
-      " · " +
-      escapeHtml(p.highlight) +
-      "</span>" +
-      '<h3 class="plan-name">' +
-      escapeHtml(p.name) +
-      "</h3>" +
-      '<div class="plan-line">' +
-      escapeHtml(p.productLine) +
-      " · " +
-      escapeHtml(pick.fitTag) +
-      "</div>" +
-      "</div>" +
-      badgeHtml +
-      "</div>" +
-      '<div class="price-block">' +
-      "<div>" +
-      '<div class="price-cell-label">' +
-      (state.identity === "new" ? "首年公开标价" : "老客年付公开价") +
-      "</div>" +
-      renderPriceValueHtml(c.firstYear, "/年", highlightPrimary === "firstYear") +
-      "</div>" +
-      "<div>" +
-      '<div class="price-cell-label">次年续费核实价</div>' +
-      renderPriceValueHtml(c.renewal1y, "/年", false) +
-      "</div>" +
-      "<div>" +
-      '<div class="price-cell-label">3年公开标价</div>' +
-      renderPriceValueHtml(c.threeYear, "/3年", highlightPrimary === "threeYear") +
-      "</div>" +
-      "</div>" +
-      '<div class="renewal-pill ' +
-      escapeHtml(p.renewalLevel) +
-      '">' +
-      escapeHtml(p.renewalTag) +
-      "</div>" +
-      '<ul class="spec-list">' +
-      "<li><strong>算力内存：</strong>" +
-      p.cpu +
-      "核 " +
-      p.ramGb +
-      "G</li>" +
-      "<li><strong>系统盘：</strong>" +
-      escapeHtml(p.disk) +
-      "</li>" +
-      "<li><strong>公网带宽：</strong>" +
-      escapeHtml(p.bandwidth) +
-      "</li>" +
-      "<li><strong>流量政策：</strong>" +
-      escapeHtml(p.traffic) +
-      "</li>" +
-      '<li style="grid-column:1/-1;"><strong>活动有效期：</strong>' +
-      escapeHtml(p.validUntil || "以官方活动页实时展示为准") +
-      "</li>" +
-      "</ul>" +
-      '<p class="plan-note"><strong>2026-12-22 核价依据与说明：</strong>' +
-      escapeHtml(p.price1yNewNote) +
-      "<br>" +
-      escapeHtml(p.bestFor) +
-      "</p>" +
-      '<button type="button" class="cta-btn ' +
-      providerKey +
-      '" data-cta-provider="' +
-      providerKey +
-      '">' +
-      escapeHtml(providerCfg.buttonText) +
-      " →</button>" +
-      "</article>"
-    );
+    const {plan: p, cost: c} = pick;
+    const confirmed = isConfirmedPrice(c.compareTotal);
+    const winner = confirmed && isConfirmedPrice(otherCost.compareTotal) && c.compareTotal < otherCost.compareTotal;
+    const provider = config[providerKey];
+    const period = state.duration === "3y" ? "3 年" : "年";
+    const price = confirmed ? `${formatYuan(c.compareTotal)}<small> / ${period}</small>` : p.expired ? "活动已结束" : "待询价";
+    const condition = p.id.endsWith("-ent") ? "仅企业新客" : p.eligible === "new" ? "限新客" : "";
+    return `<article data-provider="${providerKey}" data-plan-id="${escapeHtml(p.id)}" data-price-confirmed="${confirmed}">
+      <details>
+        <summary>
+          ${icon(providerKey)}<strong>${escapeHtml(p.providerName)}</strong>
+          <span class="model">${p.cpu} 核 ${p.ramGb} GB ${condition ? "<small>" + condition + "</small>" : ""}</span>
+          <span class="amount ${confirmed ? "known" : ""}">${winner ? "<em>更省</em>" : ""}${price}</span>
+        </summary>
+        <div class="terms">
+          <b>${escapeHtml(p.name)}</b>
+          <p>${escapeHtml(pick.fitTag)} · ${escapeHtml(p.disk)} · ${escapeHtml(p.bandwidth)} · ${escapeHtml(p.traffic)}</p>
+          <p>1 年 ${formatYuan(c.firstYear)}　3 年 ${formatYuan(c.threeYear)}　续费 / 年 ${formatYuan(c.renewal1y)}</p>
+          <p>${escapeHtml(p.renewalTag)}<br>${escapeHtml(p.validUntil)}</p>
+          <p>${escapeHtml(p.price1yNewNote)} ${escapeHtml(p.bestFor)}</p>
+        </div>
+      </details>
+      <button class="visit" data-cta-provider="${providerKey}" aria-label="${escapeHtml(provider.buttonText)}" title="${escapeHtml(provider.buttonText)}">官网 ↗</button>
+    </article>`;
   }
 
   function renderComparison(data, req, config) {
@@ -486,10 +346,14 @@
     const txPick = pickBestPlan(data.plans, "tencent", req);
 
     const grid = document.getElementById("compare-grid");
+    const expanded = new Set([...grid.querySelectorAll("details[open]")].map(d => d.parentElement.dataset.provider));
+    const confirmed = [aliPick, txPick].filter(x => isConfirmedPrice(x.cost.compareTotal)).length;
+    el("disclaimer").textContent = ["暂无确认价，请到官网询价", "仅一家有公开价，暂不比价", "按所选周期比较，续费另计"][confirmed];
     grid.innerHTML =
       buildCloudCardHtml(aliPick, txPick.cost, "aliyun", config) +
       buildCloudCardHtml(txPick, aliPick.cost, "tencent", config);
 
+    for (const row of grid.children) row.querySelector("details").open = expanded.has(row.dataset.provider);
     grid.querySelectorAll("[data-cta-provider]").forEach((btn) => {
       btn.addEventListener("click", function () {
         const providerKey = this.getAttribute("data-cta-provider");
@@ -500,6 +364,7 @@
 
   function renderCatalogTable(data) {
     const tbody = document.getElementById("catalog-tbody");
+    const titles = document.querySelectorAll("#prices th");
     tbody.innerHTML = data.plans
       .map((p) => {
         return (
@@ -538,34 +403,42 @@
         );
       })
       .join("");
+    for (const row of tbody.rows) {
+      for (const cell of row.cells) cell.dataset.label = titles[cell.cellIndex].textContent;
+    }
   }
 
   function renderDeployGuides(req) {
     const container = document.getElementById("deploy-list");
+    const repo = getConfig().site.repoUrl;
     container.innerHTML = req.selected
       .map((p) => {
-        const cmdText = p.quickCommands.join("\n");
+        const commands = p.quickCommands.map(line =>
+          '<span' + (line.startsWith("#") ? ' class="comment"' : '') + '>' + escapeHtml(line) + '</span>'
+        ).join("\n");
         const pitfallsHtml = p.pitfalls
           .map((tip) => "<li>" + escapeHtml(tip) + "</li>")
           .join("");
         return (
           '<div class="deploy-item">' +
           '<div class="deploy-item-head">' +
-          '<span class="deploy-item-title">' +
+          '<span class="deploy-item-title">' + icon(p.id) +
           escapeHtml(p.name) +
           (p.requiresGpu ? " · 参考命令（未实测）" : " · 新装命令") + "</span>" +
+          (p.templatePath && !isPlaceholderUrl(repo) ?
+            '<a class="manual" target="_blank" rel="noopener noreferrer" href="' + escapeHtml(repo + "/tree/main/" + p.templatePath.replace(/^\.\.\//, "")) + '">安装说明 ↗</a>' : "") +
           '<button type="button" class="copy-btn" data-copy-id="' +
           escapeHtml(p.id) +
-          '">一键复制命令</button>' +
+          '">复制命令</button>' +
           "</div>" +
           '<pre class="code-block" id="cmd-' +
           escapeHtml(p.id) +
           '">' +
-          escapeHtml(cmdText) +
+          commands +
           "</pre>" +
-          '<ul class="pitfall-list">' +
+          '<details><summary>安装前注意事项</summary><ul class="pitfall-list">' +
           pitfallsHtml +
-          "</ul>" +
+          "</ul></details>" +
           "</div>"
         );
       })
@@ -583,12 +456,13 @@
   }
 
   function copyToClipboard(text, btnEl) {
-    function markCopied() {
-      const origin = btnEl.textContent;
-      btnEl.textContent = "已复制 ✓";
+    if (btnEl.classList.contains("copied")) return;
+    const origin = btnEl.innerHTML;
+    function markCopied(ok = true) {
+      btnEl.textContent = ok ? (btnEl.id === "share" && location.protocol !== "file:" ? "链接已复制" : "已复制 ✓") : "复制失败";
       btnEl.classList.add("copied");
       setTimeout(function () {
-        btnEl.textContent = origin;
+        btnEl.innerHTML = origin;
         btnEl.classList.remove("copied");
       }, 1800);
     }
@@ -610,10 +484,9 @@
     document.body.appendChild(ta);
     ta.select();
     try {
-      document.execCommand("copy");
-      onSuccess();
+      onSuccess(document.execCommand("copy"));
     } catch (_e) {
-      // 忽略旧环境失败
+      onSuccess(false);
     } finally {
       document.body.removeChild(ta);
     }
@@ -625,6 +498,54 @@
 
     if (!isPlaceholderUrl(providerCfg.priceUrl)) {
       window.open(providerCfg.priceUrl, "_blank", "noopener,noreferrer");
+    }
+  }
+
+  function bindActions(data) {
+    const params = new URLSearchParams(location.search);
+    const ids = (params.get("projects") || "").split(",");
+    const selection = data.projects.filter(p => ids.includes(p.id));
+    if (selection.length) state.selectedProjects = selection.map(p => p.id);
+    for (const group of document.querySelectorAll("[data-control]")) {
+      const key = group.dataset.control;
+      if (Array.from(group.children).some(btn => btn.dataset.value === params.get(key))) state[key] = params.get(key);
+    }
+    el("combine").checked = selection.length > 1;
+    el("combine").onchange = () => {
+      if (!el("combine").checked) {
+        state.selectedProjects = state.selectedProjects.slice(-1);
+        renderAll();
+      }
+    };
+    el("reset").onclick = () => {
+      Object.assign(state, defaults);
+      el("combine").checked = false;
+      el("basis").open = false;
+      el("compare-grid").querySelectorAll("details").forEach(d => d.open = false);
+      syncSegmentedUI();
+      renderAll();
+    };
+    el("share").onclick = () => {
+      const url = new URL(location.href);
+      url.hash = "";
+      url.search = new URLSearchParams({
+        projects: state.selectedProjects.join(","), users: state.users, identity: state.identity, duration: state.duration
+      });
+      // 离线分享只复制配置，不泄露本地路径。
+      const text = location.protocol === "file:" ?
+        computeRequirement(data).selected.map(p => p.shortName).join(" + ") + " · " +
+        el("metric-rec").innerText + " · " + el("metric-disk").innerText + " · " + el("metric-swap").innerText : url.href;
+      copyToClipboard(text, el("share"));
+    };
+    document.querySelectorAll("[data-catalog]").forEach(link => {
+      link.onclick = () => {
+        el("prices").hidden = false;
+        el("prices").open = true;
+      };
+    });
+    if (location.hash === "#prices") {
+      el("prices").hidden = false;
+      el("prices").open = true;
     }
   }
 
@@ -666,18 +587,25 @@
     };
   }
 
+  function beijingDay() {
+    return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  }
+
   function renderAll() {
     if (!state.data) return;
     const config = getConfig();
+    state.day = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
     const req = computeRequirement(state.data);
-    renderHeader(config, state.data);
+
     renderProjects(state.data);
-    renderComfyWarning(req);
     renderSizing(req);
     const data = { ...state.data, plans: state.data.plans.map(currentPlan) };
     renderComparison(data, req, config);
     renderCatalogTable(data);
-    renderDeployGuides(req);
+    if (state.guideProjects !== state.selectedProjects) {
+      renderDeployGuides(req);
+      state.guideProjects = state.selectedProjects;
+    }
   }
 
   function loadEmbeddedPricing() {
@@ -699,7 +627,9 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden) renderAll();
+      if (!document.hidden && state.data) {
+        if (beijingDay() !== state.day) renderAll();
+      }
     });
     bindSegmentedControls();
     syncSegmentedUI();
@@ -707,6 +637,9 @@
     loadPricingData()
       .then(function (data) {
         state.data = data;
+        renderHeader(getConfig(), data);
+        bindActions(data);
+        syncSegmentedUI();
         renderAll();
       })
       .catch(function (err) {

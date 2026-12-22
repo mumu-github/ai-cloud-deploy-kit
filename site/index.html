@@ -3,165 +3,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>开源 AI 云主机配型与报价计算器</title>
+  <title>云主机选型台 · MUMU</title>
   <meta name="description" content="Dify、n8n、Open WebUI、ComfyUI 2026 国内阿里云与腾讯云公开活动机型配型、已核实报价与续费规则防坑参考。">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d4ed8'/%3E%3Cpath d='M7 23V9l9 9 9-9v14' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23202526'/%3E%3Cpath d='M5 12 16 6l11 6-11 6z' fill='%23ff652c'/%3E%3Cpath d='m5 18 11 6 11-6' stroke='white' fill='none' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-  <header class="site-header">
-    <div class="container">
-      <div class="header-top">
-        <span class="brand-pill">开源 AI 部署选型估算工具 · 零构建纯静态</span>
-        <div class="meta-badges">
-          <span class="meta-badge" id="verified-date-badge">核对日期：2026-12-22</span>
-          <span class="meta-badge" id="disclosure-short-badge">价格快照</span>
-        </div>
+<body id="top">
+  <header>
+    <nav class="wrap" aria-label="主导航">
+      <a class="brand" href="#top" aria-label="MUMU 选型台首页">
+        <svg width="38" height="36" viewBox="0 0 38 36" aria-hidden="true">
+          <path fill="#222829" d="M2 24 19 15l17 9-17 10z"/><path fill="#222829" stroke="#faf9f5" stroke-width="2" d="M0 17 19 7l19 10-19 11z"/>
+          <path fill="#ff6126" stroke="#faf9f5" stroke-width="2" d="M0 10 19 0l19 10-19 11z"/>
+        </svg>MUMU
+      </a>
+      <a href="#bench" class="nav-home">选型台</a>
+      <a href="#prices" data-catalog>机型对照</a>
+      <a href="#deploy">部署指南</a>
+      <a id="repo" aria-label="GitHub 源码" target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.3 1.8 1.3 1.1 1.8 2.8 1.3 3.5 1a2.5 2.5 0 0 1 .7-1.6c-2.6-.3-5.4-1.3-5.4-5.8 0-1.3.5-2.4 1.3-3.2-.2-.3-.6-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.4 11.4 0 0 1 6 0c2.2-1.5 3.2-1.2 3.2-1.2.7 1.7.3 2.9.2 3.2.8.8 1.3 1.9 1.3 3.2 0 4.5-2.8 5.5-5.4 5.8.4.3.8 1 .8 2.1v3.2c0 .3.2.7.8.6A11.7 11.7 0 0 0 12 .6"/></svg><span>GitHub</span>
+      </a>
+    </nav>
+  </header>
+  <main class="wrap" id="bench">
+    <div class="intro">
+      <div><h1>云主机选型台<span>.</span></h1>
+        <p>选一个项目，看看要几核、多少内存，预算是多少。</p>
       </div>
-      <h1 class="site-title" id="site-title">开源 AI 云主机配型与报价计算器</h1>
-      <p class="site-subtitle" id="site-subtitle">Dify · n8n · Open WebUI · ComfyUI 国内阿里云/腾讯云 2026 公开活动价与续费防坑参考</p>
-      <div class="notice-bar">
-        <span><strong>报价口径：</strong><span id="price-disclaimer-text">仅展示官方页面已核实公开标价（核对日期 2026-12-22），未确认项标为「未确认」且不参与最低价对比，实际以云厂商活动页实时价格为准。</span></span>
-        <span id="fallback-notice" class="hidden">正在使用内置价格快照。请在下单前核对活动日期和实际报价。</span>
+      <div class="actions">
+        <button id="reset" title="恢复默认配置"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>重置</button>
+        <button id="share" class="solid" aria-live="polite"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="m9 15 6-6m-5-1 3-3a4.3 4.3 0 0 1 6 6l-3 3m-2 2-3 3a4.3 4.3 0 0 1-6-6l3-3"/></svg>分享配置</button>
       </div>
     </div>
-  </header>
-
-  <main class="container main-content">
-    <!-- Step 1: 交互选型器 -->
-    <section class="panel" aria-labelledby="step1-title">
-      <div class="panel-header">
-        <h2 class="panel-title" id="step1-title"><span class="step-num">1</span>选择你要部署的开源 AI 项目与使用场景</h2>
-        <span class="panel-hint">支持多选组合部署，实时重算硬件门槛与已核实公开价</span>
-      </div>
-
-      <div class="project-grid" id="project-grid" role="group" aria-label="选择开源 AI 项目"></div>
-
-      <div class="controls-row">
-        <div class="control-group">
-          <label>预计使用人数</label>
-          <div class="segmented" data-control="users" role="group" aria-label="预计使用人数">
-            <button type="button" class="seg-btn active" data-value="personal">个人 1–3 人</button>
-            <button type="button" class="seg-btn" data-value="team">小团队 5–20 人</button>
-            <button type="button" class="seg-btn" data-value="prod">生产 20+ 人</button>
+    <div class="work">
+      <section class="controls" aria-label="部署需求">
+        <div class="line"><h2>部署项目</h2><label class="combine"><input type="checkbox" id="combine" role="switch">多项目同机</label></div>
+        <div id="project-grid"></div>
+        <div class="settings">
+          <div class="setting"><b>使用规模</b><div role="group" aria-label="使用规模" data-control="users"><button class="seg-btn" data-value="personal">个人<small>1–3 人</small></button><button class="seg-btn" data-value="team">小团队<small>4–19 人</small></button><button class="seg-btn" data-value="prod">生产环境<small>20+ 人</small></button></div></div>
+          <div class="setting"><b>账号类型</b><div role="group" aria-label="账号类型" data-control="identity"><button class="seg-btn" data-value="new">新用户</button><button class="seg-btn" data-value="returning">老用户</button></div></div>
+          <div class="setting"><b>购买时长</b><div role="group" aria-label="购买时长" data-control="duration"><button class="seg-btn" data-value="1y">1 年</button><button class="seg-btn" data-value="3y">3 年</button></div></div>
+        </div>
+        <p id="selection" role="status"></p>
+      </section>
+      <section id="result" aria-label="配置建议与报价">
+        <div class="blueprint">
+          <svg class="drawing" viewBox="0 0 286 210" fill="none" aria-hidden="true">
+            <defs>
+              <pattern id="vents" width="5" height="20" patternUnits="userSpaceOnUse"><rect width="2.5" height="17" rx="1.2" fill="#303c40"/></pattern>
+              <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4 4 0" stroke="#485556" opacity=".45"/></pattern>
+              <g id="unit" stroke="#222e30" stroke-width="1.65" stroke-linejoin="round">
+                <path d="M48 73 133 30 242 77 158 121Z" fill="#fffef7"/>
+                <path d="M48 73 158 121V149L48 101Z" fill="#faf9ef"/>
+                <path d="M158 121 242 77V105L158 149Z" fill="#859394"/>
+                <path d="M158 121 242 77V105L158 149Z" fill="url(#hatch)"/>
+                <g transform="matrix(1,.436,0,1,48,73)">
+                  <rect x="6" y="5" width="98" height="18" rx="2.5" fill="#273538"/>
+                  <path d="M12 10h5m-5 4h5m-5 4h5" stroke="#b2bcb5"/>
+                  <rect x="24" y="8" width="40" height="12" rx="1" fill="#101c20"/>
+                  <path d="M28 11h31m-31 3h31m-31 3h31" stroke="#576468" stroke-width="1"/>
+                  <path d="M71 11h4m3 0h4" stroke="#aeedbc" stroke-width="2"/>
+                  <path d="M71 16h4m3 0h4" stroke="#697a7b" stroke-width="2"/>
+                  <rect x="89" y="7" width="12" height="14" rx="1.5" fill="#ff6929" stroke="#171f23" stroke-width="1"/>
+                  <path d="M93 11v6m3-6v6" stroke="#9b3b1e" stroke-width="1"/>
+                </g>
+                <g transform="matrix(1,-.524,0,1,158,121)">
+                  <rect x="9" y="5" width="45" height="18" stroke="none" fill="url(#vents)"/>
+                  <path d="M59 8h17m-17 4h17m-17 4h17" stroke-width="1.4"/>
+                </g>
+              </g>
+            </defs>
+            <g stroke="#6d8380" stroke-width="1" stroke-dasharray="3 4" opacity=".8">
+              <path d="m12 81 247 107M26 170 261 47M40 53l214 93M132 22v-12M250 64V44h-24M38 122v29h17"/>
+            </g>
+            <path d="M29 141 122 94l128 52-92 51Z" fill="url(#hatch)"/>
+            <path d="M49 136 158 184 242 140v9l-84 44-109-48Z" fill="#202e2f"/>
+            <use href="#unit" y="36"/>
+            <use id="middle-tray" href="#unit" y="3"/>
+            <g id="lid">
+              <use href="#unit" y="-30"/>
+              <g transform="matrix(1,.436,-1,.51,133,0)">
+                <g stroke="#535f5e" stroke-width="1" fill="#fff">
+                  <circle cx="9" cy="8" r="1.6"/><circle cx="100" cy="8" r="1.6"/><circle cx="9" cy="77" r="1.6"/><circle cx="100" cy="77" r="1.6"/>
+                </g>
+                <path d="M14 16h43m-43 5h43m-43 5h43m-43 5h43m-43 5h43m-43 5h43" stroke="#344145" stroke-width="2.7" stroke-linecap="round"/>
+                <path fill="#ff642b" d="M14 56h29v12H14z"/><path d="M16 60h23m-23 4h9" stroke="#75321a" stroke-width="1.5"/>
+                <path d="M73 51h9v-9h9v9h-9v9h9v9H73z" fill="#283738"/>
+              </g>
+            </g>
+            <g stroke="#324644" stroke-width="1.3"><path d="M18 63h12m-6-6v12m227 99h12m-6-6v12M226 18h10m-5-5v10"/></g>
+          </svg>
+          <div class="spec" aria-live="polite" aria-atomic="true">
+            <h2 id="rec-label">推荐配置</h2>
+            <div id="metric-rec">—</div>
+            <div class="storage"><span id="metric-disk"></span><span id="metric-swap"></span></div>
           </div>
+          <details id="basis"><summary>起步配置 <b id="metric-min"></b><span>估算依据</span></summary>
+            <p id="sizing-note"></p><div id="samples"></div>
+          </details>
         </div>
-
-        <div class="control-group">
-          <label>云厂商账号身份</label>
-          <div class="segmented" data-control="identity" role="group" aria-label="云厂商账号身份">
-            <button type="button" class="seg-btn active" data-value="new">首次购买新客</button>
-            <button type="button" class="seg-btn" data-value="returning">老客复购</button>
-          </div>
+        <p id="comfy-warning" hidden>生图需要独立显卡。这里仅估算 CPU 服务，报价不含 GPU。</p>
+        <div class="quotes">
+          <div class="line"><h2>云厂商报价</h2><span id="verified-date-badge"></span></div>
+          <div id="compare-grid" aria-live="polite"></div>
+          <div class="line end"><span id="disclaimer"></span><a href="#prices" data-catalog>查看全部机型 →</a></div>
         </div>
-
-        <div class="control-group">
-          <label>计划持有时长（算清续费）</label>
-          <div class="segmented" data-control="duration" role="group" aria-label="计划使用时长">
-            <button type="button" class="seg-btn active" data-value="1y">先买 1 年</button>
-            <button type="button" class="seg-btn" data-value="3y">长期用 3 年</button>
-          </div>
-        </div>
+      </section>
+    </div>
+    <p id="fallback-notice" hidden>正在使用内置价格快照。请在厂商官网核对当前报价。</p>
+    <details id="prices" hidden>
+      <summary>机型对照表</summary>
+      <p>下表仅列新客价。请按自己的账号类型、地域和购买时长核对活动条件。</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="全部机型">
+        <table><thead><tr><th>厂商</th><th>机型</th><th>规格 / 磁盘</th><th>带宽 / 流量</th><th>新客 1 年</th><th>新客 3 年</th><th>有效期</th><th>续费条件</th></tr></thead>
+          <tbody id="catalog-tbody"></tbody>
+        </table>
       </div>
-    </section>
-
-    <!-- ComfyUI 专属 GPU 提醒 -->
-    <section id="comfy-warning" class="alert-banner warning hidden" role="alert">
-      <h3>⚠️ ComfyUI 硬件避坑提醒：切勿买普通 CPU 轻量云主机直接生图</h3>
-      <p style="margin:0;">ComfyUI 的扩散/视频模型推理强依赖独立 NVIDIA 显卡显存，而非普通云服务器 CPU：</p>
-      <ul>
-        <li><strong>官方最低门槛（依赖模型卸载）：</strong>ComfyUI 官方 README 说明借智能显存/内存卸载最低可在 <strong>4GB VRAM + 8GB RAM</strong> 上运行（建议 Python 3.12–3.14、PyTorch &gt;= 2.7、NVIDIA CUDA cu130+）；</li>
-        <li><strong>日常流畅推荐：</strong>SDXL / Flux / ControlNet 仍建议 <strong>8GB~16GB+ 独立显存</strong>与 100GB+ SSD，视频流建议 24GB+ 显存；</li>
-        <li><strong>省钱架构建议：</strong>按小时租用云端 GPU 实例（用完即停机），或用下方低价 CPU 云主机仅做 <strong>Dify / n8n 编排入口</strong>，通过内网穿透调用本地 RTX 显卡跑图。</li>
-      </ul>
-    </section>
-
-    <!-- Step 2: 算力配型结论 -->
-    <section class="panel" aria-labelledby="step2-title">
-      <div class="panel-header">
-        <h2 class="panel-title" id="step2-title"><span class="step-num">2</span>推荐服务器硬件配置底线</h2>
-        <span class="panel-hint">基于各开源项目官方 2026 文档门槛与常规部署经验估算（非实机压测）</span>
-      </div>
-
-      <div class="metrics-grid">
-        <div class="metric-box">
-          <div class="metric-label">最低可用配置（防踩雷下限）</div>
-          <div class="metric-value" id="metric-min">--</div>
-          <div class="metric-sub" id="metric-min-sub">--</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">推荐配置（估算）</div>
-          <div class="metric-value" id="metric-rec">--</div>
-          <div class="metric-sub" id="metric-rec-sub">--</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">建议配置 Swap 分区</div>
-          <div class="metric-value" id="metric-swap">--</div>
-          <div class="metric-sub" id="metric-swap-sub">--</div>
-        </div>
-        <div class="metric-box">
-          <div class="metric-label">建议系统盘 / SSD 空间</div>
-          <div class="metric-value" id="metric-disk">--</div>
-          <div class="metric-sub" id="metric-disk-sub">--</div>
-        </div>
-      </div>
-
-      <div class="sizing-note" id="sizing-note">正在计算配置建议...</div>
-    </section>
-
-    <!-- Step 3: 阿里云 vs 腾讯云 报价与续费刺客对比 -->
-    <section class="panel" aria-labelledby="step3-title">
-      <div class="panel-header">
-        <h2 class="panel-title" id="step3-title"><span class="step-num">3</span>阿里云 vs 腾讯云 公开活动价对比（含有效期与续费规则预警）</h2>
-        <span class="panel-hint">过期或未确认的价格不参与比较，点击下方按钮核对活动规则</span>
-      </div>
-
-      <div class="compare-grid" id="compare-grid"></div>
-
-      <details class="catalog-toggle">
-        <summary>展开查看全部 2026-12-22 核价对照表（含已核实公开价与未确认标注）</summary>
-        <div class="table-wrap">
-          <table class="catalog-table">
-            <thead>
-              <tr>
-                <th>厂商</th>
-                <th>机型名称</th>
-                <th>算力 / 磁盘</th>
-                <th>带宽 / 流量</th>
-                <th>新客 1 年公开价</th>
-                <th>新客 3 年公开价</th>
-                <th>活动有效期</th>
-                <th>续费规则标注</th>
-              </tr>
-            </thead>
-            <tbody id="catalog-tbody"></tbody>
-          </table>
-        </div>
-      </details>
-    </section>
-
-    <!-- Step 4: 一键复制部署命令与高频排坑 -->
-    <section class="panel" aria-labelledby="step4-title">
-      <div class="panel-header">
-        <h2 class="panel-title" id="step4-title"><span class="step-num">4</span>最小部署命令与避坑提示</h2>
-        <span class="panel-hint">随上方勾选项目实时联动生成，在仓库根目录执行，先填写密钥</span>
-      </div>
-      <p>2026-12-22 本机 Docker Desktop（WSL 2）分套验证。内存为容器采样，未计系统开销，未测峰值或云主机。新装默认仅本机访问，SSH 转发步骤见模板 README。</p>
-      <div class="deploy-list" id="deploy-list"></div>
+    </details>
+    <section id="deploy">
+      <div class="line"><h2>部署指南</h2><a id="download"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载模板 ZIP</a></div>
+      <p>模板用于新装。解压后在仓库根目录执行，已有实例请先备份数据和密钥。</p>
+      <div id="deploy-list"></div>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="disclosure-box" id="footer-disclosure"></div>
-      <div class="footer-meta">
-        <span id="footer-author"></span>
-        <span id="footer-repo"></span>
-        <span id="footer-icp" class="hidden"></span>
-      </div>
-    </div>
-  </footer>
-
+  <footer class="wrap"><span id="footer-disclosure"></span><a href="#top">回到顶部 ↑</a><span id="footer-icp" hidden></span></footer>
   <!-- 双击本地 file:// 时浏览器拦截 fetch('./pricing-data.json') 的安全回退快照（与 pricing-data.json 严格同步） -->
   <script id="pricing-data-fallback" type="application/json">
 {
